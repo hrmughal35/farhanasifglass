@@ -2,10 +2,18 @@ import type { Quotation } from "./types";
 
 const STORAGE_KEY = "farhanasif_quotations_v1";
 const DRAFT_KEY = "farhanasif_quotation_draft_v1";
-const MAX_SAVED = 50;
+const MAX_SAVED = 200;
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
+}
+
+export function normalizeQuotation(quotation: Quotation): Quotation {
+  const status = quotation.status;
+  return {
+    ...quotation,
+    status: status === "successful" || status === "unsuccessful" ? status : "pending",
+  };
 }
 
 export function loadQuotations(): Quotation[] {
@@ -15,7 +23,7 @@ export function loadQuotations(): Quotation[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Quotation[];
     if (!Array.isArray(parsed)) return [];
-    return parsed;
+    return parsed.map(normalizeQuotation);
   } catch {
     return [];
   }
@@ -56,7 +64,7 @@ export function loadDraft(): Quotation | null {
     if (!parsed || typeof parsed !== "object" || !parsed.id || !Array.isArray(parsed.items)) {
       return null;
     }
-    return parsed;
+    return normalizeQuotation(parsed);
   } catch {
     return null;
   }

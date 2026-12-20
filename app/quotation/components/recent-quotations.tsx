@@ -46,8 +46,25 @@ export default function RecentQuotations({ quotations, activeId, onOpen, onDupli
               <div className="mt-1 truncate text-sm text-slate-600">
                 {q.clientName || "Unnamed client"}
               </div>
-              <div className="mt-1 text-sm font-semibold text-[#0a1628]">
-                {symbol} {formatMoney(totals.grandTotalA)}
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#0a1628]">
+                  {symbol} {formatMoney(totals.grandTotalA)}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    q.status === "successful"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : q.status === "unsuccessful"
+                        ? "bg-red-50 text-red-600"
+                        : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {q.status === "successful"
+                    ? "Successful"
+                    : q.status === "unsuccessful"
+                      ? "Not successful"
+                      : "Pending"}
+                </span>
               </div>
             </button>
             <div className="mt-2 flex items-center gap-2 opacity-0 transition group-hover:opacity-100">

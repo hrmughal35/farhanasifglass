@@ -4,6 +4,8 @@ export type DiscountType = "flat" | "percent";
 
 export type PriceMode = "single" | "dual";
 
+export type QuotationStatus = "pending" | "successful" | "unsuccessful";
+
 export type QuotationItem = {
   id: string;
   description: string;
@@ -34,6 +36,7 @@ export type Quotation = {
   taxEnabled: boolean;
   taxPercent: string;
   notes: string;
+  status: QuotationStatus;
   createdAt: number;
   updatedAt: number;
 };
@@ -96,6 +99,7 @@ export function createEmptyQuotation(quotationNo: string): Quotation {
     taxEnabled: false,
     taxPercent: "5",
     notes: "50% advance payment, balance on completion. Prices valid as per validity period above.",
+    status: "pending",
     createdAt: now,
     updatedAt: now,
   };

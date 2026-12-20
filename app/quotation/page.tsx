@@ -8,6 +8,8 @@ import PinGate from "./components/pin-gate";
 import QuotationForm from "./components/quotation-form";
 import QuotationPreview from "./components/quotation-preview";
 import RecentQuotations from "./components/recent-quotations";
+import AccountsPanel from "./components/accounts-panel";
+import type { QuotationStatus } from "../lib/quotations/types";
 import { useQuotations } from "../lib/quotations/use-quotations";
 import { createEmptyQuotation, quotationHasContent, type Quotation } from "../lib/quotations/types";
 import { generateQuotationNumber, loadDraft, saveDraft } from "../lib/quotations/storage";
@@ -26,6 +28,7 @@ function QuotationWorkspace() {
   const [quotation, setQuotation] = useState<Quotation | null>(null);
   const [saved, setSaved] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [view, setView] = useState<"quotations" | "accounts">("quotations");
 
   useEffect(() => {
     if (!hydrated || quotation) return;
@@ -52,6 +55,7 @@ function QuotationWorkspace() {
     }
     setQuotation(createEmptyQuotation(generateQuotationNumber()));
     setSaved(false);
+    setView("quotations");
   }
 
   function handleSave() {
@@ -64,6 +68,12 @@ function QuotationWorkspace() {
   function handleOpen(next: Quotation) {
     setQuotation(next);
     setSaved(false);
+    setView("quotations");
+  }
+
+  function handleStatus(status: QuotationStatus) {
+    if (!quotation) return;
+    setQuotation({ ...quotation, status });
   }
 
   function handleDuplicate(source: Quotation) {
@@ -75,6 +85,7 @@ function QuotationWorkspace() {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       items: source.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
+      status: "pending",
     };
     setQuotation(duplicated);
     setSaved(false);
@@ -133,6 +144,24 @@ function QuotationWorkspace() {
             </Link>
             <button
               type="button"
+              onClick={() => setView("quotations")}
+              className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                view === "quotations" ? "bg-[#0a1628] text-white" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Quotations
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("accounts")}
+              className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                view === "accounts" ? "bg-[#0a1628] text-white" : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Accounts
+            </button>
+            <button
+              type="button"
               onClick={handleNew}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
             >
@@ -162,6 +191,11 @@ function QuotationWorkspace() {
         </div>
       </header>
 
+      {view === "accounts" ? (
+        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
+          <AccountsPanel quotations={quotations} onOpen={handleOpen} />
+        </div>
+      ) : (
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[240px_1fr_1fr]">
         <aside className="order-3 lg:order-1">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -176,7 +210,38 @@ function QuotationWorkspace() {
           />
         </aside>
 
-        <main className="order-1 lg:order-2">
+        <main className="order-1 space-y-4 lg:order-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Quotation result
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["pending", "Pending"],
+                  ["successful", "Successful"],
+                  ["unsuccessful", "Not successful"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => handleStatus(value)}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                    quotation.status === value
+                      ? value === "successful"
+                        ? "bg-emerald-600 text-white"
+                        : value === "unsuccessful"
+                          ? "bg-red-600 text-white"
+                          : "bg-[#0a1628] text-white"
+                      : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
           <QuotationForm quotation={quotation} onChange={setQuotation} />
         </main>
 
@@ -184,6 +249,7 @@ function QuotationWorkspace() {
           <QuotationPreview quotation={quotation} />
         </div>
       </div>
+      )}
     </div>
   );
 }

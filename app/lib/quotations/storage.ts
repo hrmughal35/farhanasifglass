@@ -1,6 +1,7 @@
 import type { Quotation } from "./types";
 
 const STORAGE_KEY = "farhanasif_quotations_v1";
+const DRAFT_KEY = "farhanasif_quotation_draft_v1";
 const MAX_SAVED = 50;
 
 function isBrowser(): boolean {
@@ -39,6 +40,26 @@ export function saveQuotation(quotation: Quotation): Quotation[] {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
   }
   return sorted;
+}
+
+export function saveDraft(quotation: Quotation): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(DRAFT_KEY, JSON.stringify(quotation));
+}
+
+export function loadDraft(): Quotation | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Quotation;
+    if (!parsed || typeof parsed !== "object" || !parsed.id || !Array.isArray(parsed.items)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export function deleteQuotation(id: string): Quotation[] {

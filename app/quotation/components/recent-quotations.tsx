@@ -17,7 +17,7 @@ export default function RecentQuotations({ quotations, activeId, onOpen, onDupli
   if (quotations.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-400">
-        No saved quotations yet. Once you save one, it will appear here.
+        No saved quotations yet. Quotations save automatically in this browser as you type.
       </div>
     );
   }

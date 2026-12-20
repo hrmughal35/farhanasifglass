@@ -55,6 +55,26 @@ export function createEmptyItem(): QuotationItem {
   };
 }
 
+export function quotationHasContent(quotation: Quotation): boolean {
+  if (
+    quotation.clientName.trim() ||
+    quotation.clientPhone.trim() ||
+    quotation.clientLocation.trim() ||
+    quotation.projectRef.trim()
+  ) {
+    return true;
+  }
+
+  return quotation.items.some(
+    (item) =>
+      item.description.trim() ||
+      item.size.trim() ||
+      item.amount.trim() ||
+      item.amountB.trim() ||
+      (item.total ?? "").trim(),
+  );
+}
+
 export function createEmptyQuotation(quotationNo: string): Quotation {
   const now = Date.now();
   return {

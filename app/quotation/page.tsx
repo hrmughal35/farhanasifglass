@@ -9,8 +9,8 @@ import QuotationForm from "./components/quotation-form";
 import QuotationPreview from "./components/quotation-preview";
 import RecentQuotations from "./components/recent-quotations";
 import { useQuotations } from "../lib/quotations/use-quotations";
-import { createEmptyQuotation, type Quotation } from "../lib/quotations/types";
-import { generateQuotationNumber } from "../lib/quotations/storage";
+import { createEmptyQuotation, quotationHasContent, type Quotation } from "../lib/quotations/types";
+import { generateQuotationNumber, loadDraft, saveDraft } from "../lib/quotations/storage";
 import { downloadBlob, generateQuotationPdfBlob } from "../lib/quotations/pdf-generator";
 
 export default function QuotationPage() {
@@ -28,12 +28,28 @@ function QuotationWorkspace() {
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
-    if (hydrated && !quotation) {
-      setQuotation(createEmptyQuotation(generateQuotationNumber()));
-    }
+    if (!hydrated || quotation) return;
+    const draft = loadDraft();
+    setQuotation(draft ?? createEmptyQuotation(generateQuotationNumber()));
   }, [hydrated, quotation]);
 
+  useEffect(() => {
+    if (!quotation) return;
+    saveDraft(quotation);
+    if (!quotationHasContent(quotation)) return;
+
+    const timer = window.setTimeout(() => {
+      upsert(quotation);
+      setSaved(true);
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [quotation, upsert]);
+
   function handleNew() {
+    if (quotation && quotationHasContent(quotation)) {
+      upsert(quotation);
+    }
     setQuotation(createEmptyQuotation(generateQuotationNumber()));
     setSaved(false);
   }
@@ -127,7 +143,7 @@ function QuotationWorkspace() {
               onClick={handleSave}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
             >
-              <Save className="h-4 w-4" /> {saved ? "Saved!" : "Save"}
+              <Save className="h-4 w-4" /> {saved ? "Saved" : "Save"}
             </button>
             <button
               type="button"

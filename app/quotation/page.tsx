@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, FileDown, FilePlus2, Loader2, Save } from "lucide-react";
+import { ArrowLeft, FileDown, FilePlus2, FileText, Loader2, Receipt, Save } from "lucide-react";
 import PinGate from "./components/pin-gate";
 import QuotationForm from "./components/quotation-form";
 import QuotationPreview from "./components/quotation-preview";
@@ -11,8 +11,18 @@ import RecentQuotations from "./components/recent-quotations";
 import AccountsPanel from "./components/accounts-panel";
 import type { QuotationStatus } from "../lib/quotations/types";
 import { useQuotations } from "../lib/quotations/use-quotations";
-import { createEmptyQuotation, quotationHasContent, type Quotation } from "../lib/quotations/types";
-import { generateQuotationNumber, loadDraft, saveDraft } from "../lib/quotations/storage";
+import {
+  createEmptyQuotation,
+  quotationHasContent,
+  type DocumentKind,
+  type Quotation,
+} from "../lib/quotations/types";
+import {
+  generateInvoiceNumber,
+  generateQuotationNumber,
+  loadDraft,
+  saveDraft,
+} from "../lib/quotations/storage";
 import { downloadBlob, generateQuotationPdfBlob } from "../lib/quotations/pdf-generator";
 
 export default function QuotationPage() {
@@ -29,11 +39,15 @@ function QuotationWorkspace() {
   const [saved, setSaved] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [view, setView] = useState<"quotations" | "accounts">("quotations");
+  const [previewKind, setPreviewKind] = useState<DocumentKind>("quotation");
+  const [invoiceDownloading, setInvoiceDownloading] = useState(false);
 
   useEffect(() => {
     if (!hydrated || quotation) return;
     const draft = loadDraft();
-    setQuotation(draft ?? createEmptyQuotation(generateQuotationNumber()));
+    const next = draft ?? createEmptyQuotation(generateQuotationNumber());
+    setQuotation(next);
+    setPreviewKind(next.invoiceNo ? "invoice" : "quotation");
   }, [hydrated, quotation]);
 
   useEffect(() => {
@@ -56,6 +70,7 @@ function QuotationWorkspace() {
     setQuotation(createEmptyQuotation(generateQuotationNumber()));
     setSaved(false);
     setView("quotations");
+    setPreviewKind("quotation");
   }
 
   function handleSave() {
@@ -69,6 +84,7 @@ function QuotationWorkspace() {
     setQuotation(next);
     setSaved(false);
     setView("quotations");
+    setPreviewKind(next.invoiceNo ? "invoice" : "quotation");
   }
 
   function handleStatus(status: QuotationStatus) {
@@ -86,6 +102,8 @@ function QuotationWorkspace() {
       updatedAt: Date.now(),
       items: source.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
       status: "pending",
+      invoiceNo: "",
+      invoiceDate: "",
     };
     setQuotation(duplicated);
     setSaved(false);
@@ -95,6 +113,7 @@ function QuotationWorkspace() {
     remove(id);
     if (quotation?.id === id) {
       setQuotation(createEmptyQuotation(generateQuotationNumber()));
+      setPreviewKind("quotation");
     }
   }
 
@@ -102,11 +121,41 @@ function QuotationWorkspace() {
     if (!quotation) return;
     setDownloading(true);
     try {
-      const blob = await generateQuotationPdfBlob(quotation);
+      const blob = await generateQuotationPdfBlob(quotation, "quotation");
       downloadBlob(blob, `${quotation.quotationNo}.pdf`);
       upsert(quotation);
     } finally {
       setDownloading(false);
+    }
+  }
+
+  function handleCreateInvoice() {
+    if (!quotation) return;
+    if (!quotationHasContent(quotation)) {
+      window.alert("Add client details or line items before creating an invoice.");
+      return;
+    }
+    const next: Quotation = {
+      ...quotation,
+      invoiceNo: quotation.invoiceNo || generateInvoiceNumber(),
+      invoiceDate: quotation.invoiceDate || new Date().toISOString().slice(0, 10),
+      status: "successful",
+    };
+    setQuotation(next);
+    upsert(next);
+    setPreviewKind("invoice");
+    setSaved(true);
+  }
+
+  async function handleDownloadInvoice() {
+    if (!quotation?.invoiceNo) return;
+    setInvoiceDownloading(true);
+    try {
+      const blob = await generateQuotationPdfBlob(quotation, "invoice");
+      downloadBlob(blob, `${quotation.invoiceNo}.pdf`);
+      upsert(quotation);
+    } finally {
+      setInvoiceDownloading(false);
     }
   }
 
@@ -187,6 +236,21 @@ function QuotationWorkspace() {
               )}
               Download PDF
             </button>
+            {quotation.invoiceNo ? (
+              <button
+                type="button"
+                onClick={handleDownloadInvoice}
+                disabled={invoiceDownloading}
+                className="flex items-center gap-1.5 rounded-lg border border-[#0a1628] px-4 py-2 text-sm font-semibold text-[#0a1628] transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                {invoiceDownloading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Receipt className="h-4 w-4" />
+                )}
+                Download Invoice
+              </button>
+            ) : null}
           </div>
         </div>
       </header>
@@ -212,6 +276,65 @@ function QuotationWorkspace() {
 
         <main className="order-1 space-y-4 lg:order-2">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Invoice
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {quotation.invoiceNo
+                    ? `Invoice ${quotation.invoiceNo} is ready.`
+                    : "Create an invoice from this quotation."}
+                </p>
+              </div>
+              {quotation.invoiceNo ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewKind("quotation")}
+                    className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                      previewKind === "quotation"
+                        ? "bg-[#0a1628] text-white"
+                        : "border border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    Quotation
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewKind("invoice")}
+                    className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                      previewKind === "invoice"
+                        ? "bg-[#0a1628] text-white"
+                        : "border border-slate-200 text-slate-600"
+                    }`}
+                  >
+                    Invoice
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadInvoice}
+                    disabled={invoiceDownloading}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#c9a24b] px-3 py-2 text-sm font-semibold text-[#0a1628] disabled:opacity-60"
+                  >
+                    {invoiceDownloading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileText className="h-4 w-4" />
+                    )}
+                    Download Invoice
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCreateInvoice}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#c9a24b] px-4 py-2 text-sm font-semibold text-[#0a1628] hover:bg-[#e4c876]"
+                >
+                  <Receipt className="h-4 w-4" /> Create Invoice
+                </button>
+              )}
+            </div>
             <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
               Quotation result
             </p>
@@ -246,7 +369,7 @@ function QuotationWorkspace() {
         </main>
 
         <div className="order-2 h-[70vh] lg:order-3 lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)] lg:self-start">
-          <QuotationPreview quotation={quotation} />
+          <QuotationPreview quotation={quotation} documentKind={previewKind} />
         </div>
       </div>
       )}

@@ -13,6 +13,8 @@ export function normalizeQuotation(quotation: Quotation): Quotation {
   return {
     ...quotation,
     status: status === "successful" || status === "unsuccessful" ? status : "pending",
+    invoiceNo: quotation.invoiceNo ?? "",
+    invoiceDate: quotation.invoiceDate ?? "",
   };
 }
 
@@ -90,4 +92,17 @@ export function generateQuotationNumber(): string {
   const serial = String(todaysCount + 1).padStart(2, "0");
 
   return `QTN-${datePart}-${serial}`;
+}
+
+export function generateInvoiceNumber(): string {
+  const all = loadQuotations();
+  const year = String(new Date().getFullYear());
+  const yearPrefix = `INV-${year}-`;
+  const used = all
+    .map((q) => q.invoiceNo)
+    .filter((no) => no.startsWith(yearPrefix))
+    .map((no) => parseInt(no.slice(yearPrefix.length), 10))
+    .filter((n) => Number.isFinite(n));
+  const next = (used.length ? Math.max(...used) : 0) + 1;
+  return `${yearPrefix}${String(next).padStart(4, "0")}`;
 }

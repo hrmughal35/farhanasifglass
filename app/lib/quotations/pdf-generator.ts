@@ -1,6 +1,6 @@
 import { pdf } from "@react-pdf/renderer";
 import { createElement } from "react";
-import type { Quotation } from "./types";
+import type { DocumentKind, Quotation } from "./types";
 import QuotationPdfDocument from "../../quotation/components/quotation-pdf-document";
 
 export function getLogoSrc(): string {
@@ -8,10 +8,14 @@ export function getLogoSrc(): string {
   return `${window.location.origin}/gallery/logo.png`;
 }
 
-export async function generateQuotationPdfBlob(quotation: Quotation): Promise<Blob> {
+export async function generateQuotationPdfBlob(
+  quotation: Quotation,
+  documentKind: DocumentKind = "quotation",
+): Promise<Blob> {
   const docElement = createElement(QuotationPdfDocument, {
     quotation,
     logoSrc: getLogoSrc(),
+    documentKind,
   });
   const instance = pdf(docElement as Parameters<typeof pdf>[0]);
   return instance.toBlob();

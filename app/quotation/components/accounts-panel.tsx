@@ -209,6 +209,7 @@ export default function AccountsPanel({ quotations, onOpen }: Props) {
               <tr>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Quotation</th>
+                <th className="px-4 py-3">Invoice</th>
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Reference</th>
                 <th className="px-4 py-3">Status</th>
@@ -218,7 +219,7 @@ export default function AccountsPanel({ quotations, onOpen }: Props) {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
                     No invoices match these filters.
                   </td>
                 </tr>
@@ -235,6 +236,7 @@ export default function AccountsPanel({ quotations, onOpen }: Props) {
                         {quotation.quotationNo}
                       </button>
                     </td>
+                    <td className="px-4 py-3 text-slate-700">{quotation.invoiceNo || "—"}</td>
                     <td className="px-4 py-3 text-slate-700">{quotation.clientName || "—"}</td>
                     <td className="px-4 py-3 text-slate-600">{quotation.projectRef || "—"}</td>
                     <td className="px-4 py-3 text-slate-600">{statusLabel(quotation.status)}</td>

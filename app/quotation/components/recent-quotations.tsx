@@ -46,6 +46,9 @@ export default function RecentQuotations({ quotations, activeId, onOpen, onDupli
               <div className="mt-1 truncate text-sm text-slate-600">
                 {q.clientName || "Unnamed client"}
               </div>
+              {q.invoiceNo ? (
+                <div className="mt-1 text-xs font-medium text-[#2fb8a6]">{q.invoiceNo}</div>
+              ) : null}
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[#0a1628]">
                   {symbol} {formatMoney(totals.grandTotalA)}

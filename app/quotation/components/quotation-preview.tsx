@@ -2,10 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import type { Quotation } from "../../lib/quotations/types";
+import type { DocumentKind, Quotation } from "../../lib/quotations/types";
 import { generateQuotationPdfBlob } from "../../lib/quotations/pdf-generator";
 
-export default function QuotationPreview({ quotation }: { quotation: Quotation }) {
+export default function QuotationPreview({
+  quotation,
+  documentKind = "quotation",
+}: {
+  quotation: Quotation;
+  documentKind?: DocumentKind;
+}) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const urlRef = useRef<string | null>(null);
@@ -15,7 +21,7 @@ export default function QuotationPreview({ quotation }: { quotation: Quotation }
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const blob = await generateQuotationPdfBlob(quotation);
+        const blob = await generateQuotationPdfBlob(quotation, documentKind);
         if (cancelled) return;
         const url = URL.createObjectURL(blob);
         if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -30,7 +36,7 @@ export default function QuotationPreview({ quotation }: { quotation: Quotation }
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [quotation]);
+  }, [quotation, documentKind]);
 
   useEffect(() => {
     return () => {
@@ -46,7 +52,11 @@ export default function QuotationPreview({ quotation }: { quotation: Quotation }
         </div>
       )}
       {previewUrl ? (
-        <iframe title="Quotation preview" src={previewUrl} className="h-full w-full" />
+        <iframe
+          title={documentKind === "invoice" ? "Invoice preview" : "Quotation preview"}
+          src={previewUrl}
+          className="h-full w-full"
+        />
       ) : (
         <div className="flex h-full items-center justify-center text-sm text-slate-400">
           Generating preview…

@@ -298,6 +298,7 @@ const styles = StyleSheet.create({
 export type QuotationPdfDocumentProps = {
   quotation: Quotation;
   logoSrc: string | null;
+  documentKind?: "quotation" | "invoice";
 };
 
 const COMPANY_ADDRESS = "Frij Al Murar, Near Latifa Mosque, Deira, Dubai - U.A.E";
@@ -319,14 +320,23 @@ function addDays(iso: string, days: number): string {
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export default function QuotationPdfDocument({ quotation, logoSrc }: QuotationPdfDocumentProps) {
+export default function QuotationPdfDocument({
+  quotation,
+  logoSrc,
+  documentKind = "quotation",
+}: QuotationPdfDocumentProps) {
   const totals = calculateTotals(quotation);
   const symbol = CURRENCY_SYMBOLS[quotation.currency];
   const isDual = quotation.priceMode === "dual";
+  const isInvoice = documentKind === "invoice";
+  const documentDate = isInvoice ? quotation.invoiceDate || quotation.date : quotation.date;
   const validityDate = addDays(quotation.date, parseInt(quotation.validityDays || "0", 10));
+  const documentTitle = isInvoice
+    ? `Invoice ${quotation.invoiceNo || quotation.quotationNo}`
+    : `Quotation ${quotation.quotationNo}`;
 
   return (
-    <Document title={`Quotation ${quotation.quotationNo}`} author="Farhan Asif Aluminium and Glass Fixing L.L.C.">
+    <Document title={documentTitle} author="Farhan Asif Aluminium and Glass Fixing L.L.C.">
       <Page size="A4" style={styles.page}>
         <View style={styles.headerBand}>
           <View style={styles.headerLeft}>
@@ -337,7 +347,7 @@ export default function QuotationPdfDocument({ quotation, logoSrc }: QuotationPd
             </View>
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.quoteLabel}>QUOTATION</Text>
+            <Text style={styles.quoteLabel}>{isInvoice ? "INVOICE" : "QUOTATION"}</Text>
             <Text style={styles.headerContactLine}>{COMPANY_PHONE}</Text>
             <Text style={styles.headerContactLine}>{COMPANY_EMAIL}</Text>
           </View>
@@ -345,16 +355,20 @@ export default function QuotationPdfDocument({ quotation, logoSrc }: QuotationPd
 
         <View style={styles.metaBar}>
           <View style={styles.metaBlock}>
-            <Text style={styles.metaLabel}>Quotation No.</Text>
-            <Text style={styles.metaValue}>{quotation.quotationNo}</Text>
+            <Text style={styles.metaLabel}>{isInvoice ? "Invoice No." : "Quotation No."}</Text>
+            <Text style={styles.metaValue}>
+              {isInvoice ? quotation.invoiceNo || "—" : quotation.quotationNo}
+            </Text>
           </View>
           <View style={styles.metaBlock}>
             <Text style={styles.metaLabel}>Date</Text>
-            <Text style={styles.metaValue}>{formatDate(quotation.date)}</Text>
+            <Text style={styles.metaValue}>{formatDate(documentDate)}</Text>
           </View>
           <View style={styles.metaBlock}>
-            <Text style={styles.metaLabel}>Valid Until</Text>
-            <Text style={styles.metaValue}>{validityDate || "—"}</Text>
+            <Text style={styles.metaLabel}>{isInvoice ? "Quotation Ref." : "Valid Until"}</Text>
+            <Text style={styles.metaValue}>
+              {isInvoice ? quotation.quotationNo : validityDate || "—"}
+            </Text>
           </View>
           <View style={styles.metaBlock}>
             <Text style={styles.metaLabel}>Currency</Text>
@@ -366,7 +380,7 @@ export default function QuotationPdfDocument({ quotation, logoSrc }: QuotationPd
           {(quotation.clientName || quotation.clientPhone || quotation.clientLocation || quotation.projectRef) && (
             <View style={styles.clientCard}>
               <View style={styles.clientCol}>
-                <Text style={styles.clientLabel}>Quotation For</Text>
+                <Text style={styles.clientLabel}>{isInvoice ? "Invoice For" : "Quotation For"}</Text>
                 <Text style={styles.clientValue}>{quotation.clientName || "—"}</Text>
               </View>
               <View style={styles.clientCol}>

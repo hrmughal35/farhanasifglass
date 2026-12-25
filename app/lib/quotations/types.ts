@@ -37,9 +37,13 @@ export type Quotation = {
   taxPercent: string;
   notes: string;
   status: QuotationStatus;
+  invoiceNo: string;
+  invoiceDate: string;
   createdAt: number;
   updatedAt: number;
 };
+
+export type DocumentKind = "quotation" | "invoice";
 
 export const CURRENCY_SYMBOLS: Record<Currency, string> = {
   AED: "AED",
@@ -100,6 +104,8 @@ export function createEmptyQuotation(quotationNo: string): Quotation {
     taxPercent: "5",
     notes: "50% advance payment, balance on completion. Prices valid as per validity period above.",
     status: "pending",
+    invoiceNo: "",
+    invoiceDate: "",
     createdAt: now,
     updatedAt: now,
   };

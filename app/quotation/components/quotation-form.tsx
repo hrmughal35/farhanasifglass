@@ -53,6 +53,12 @@ export default function QuotationForm({ quotation, onChange }: Props) {
             <label className={labelClass}>Quotation No.</label>
             <input className={`${inputClass} text-sm`} value={quotation.quotationNo} readOnly />
           </div>
+          {quotation.invoiceNo ? (
+            <div className="col-span-2">
+              <label className={labelClass}>Invoice No.</label>
+              <input className={`${inputClass} text-sm`} value={quotation.invoiceNo} readOnly />
+            </div>
+          ) : null}
           <div>
             <label className={labelClass}>Date</label>
             <input
